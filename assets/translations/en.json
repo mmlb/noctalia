@@ -5132,6 +5132,10 @@
           "description": "Show weather condition text",
           "label": "Show Condition"
         },
+        "show-controls": {
+          "description": "Show previous, play/pause and next buttons after the track title",
+          "label": "Show Controls"
+        },
         "show-cpu-cores": {
           "description": "Replace the single CPU gauge with one small gauge per logical core",
           "label": "Show Per-Core Usage"

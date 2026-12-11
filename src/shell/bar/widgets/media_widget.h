@@ -3,6 +3,7 @@
 #include "core/timer_manager.h"
 #include "shell/bar/widget.h"
 
+#include <array>
 #include <cstdint>
 #include <memory>
 #include <optional>
@@ -42,6 +43,7 @@ public:
     bool hideArtist = false;
     bool artistFirst = false;
     bool showProgress = false;
+    bool showControls = false;
     GlyphPosition glyphPosition = GlyphPosition::Before;
     bool peek = false;
     int peekDelayMs = kBarRevealDelayMs;
@@ -82,6 +84,7 @@ private:
   bool m_hideArtist = false;
   bool m_artistFirst = false;
   bool m_showProgress = false;
+  bool m_showControls = false;
   GlyphPosition m_glyphPosition = GlyphPosition::Before;
   // Cached from the last doLayout(); the update phase has no container extents of its own.
   bool m_isVertical = false;
@@ -92,6 +95,12 @@ private:
   Glyph* m_emptyGlyph = nullptr;
   Label* m_label = nullptr;
   ProgressBar* m_progressBar = nullptr;
+  // Previous, play/pause and next buttons, shown after the title when show_controls is on.
+  struct ControlButton {
+    InputArea* area = nullptr;
+    Glyph* glyph = nullptr;
+  };
+  std::array<ControlButton, 3> m_controls{};
 
   std::string m_lastText;
   std::string m_lastArtUrl;
