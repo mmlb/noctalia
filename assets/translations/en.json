@@ -5216,6 +5216,10 @@
           "description": "System statistic to display",
           "label": "Stat"
         },
+        "strip-number-prefix": {
+          "description": "Drop a leading number and colon from workspace names, so Sway's \"10:web\" shows as \"web\"",
+          "label": "Strip Number Prefix"
+        },
         "style": {
           "description": "Workspace switcher appearance",
           "label": "Style",
