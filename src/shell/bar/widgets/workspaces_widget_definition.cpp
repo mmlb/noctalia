@@ -9,6 +9,15 @@ namespace {
   }
 
   // FocusHint labels the focused workspace only, so the occupied filter never bites there.
+  settings::WidgetSettingVisibility nameLabelsShown() {
+    settings::WidgetSettingVisibility visibility;
+    visibility.all = {
+        {"show_labels", {"true"}},
+        {"label_source", {"name"}},
+    };
+    return visibility;
+  }
+
   settings::WidgetSettingVisibility occupiedFilterApplies() {
     settings::WidgetSettingVisibility visibility;
     visibility.all = {
@@ -93,6 +102,14 @@ const noctalia::bar::WidgetDefinition<WorkspacesWidget::Options>& workspacesWidg
                           .group = "workspaces.list",
                           .segmented = true,
                           .visibleWhen = labelsShown(),
+                      },
+              }),
+              field<&Options::stripNumberPrefix>({
+                  .key = "strip_number_prefix",
+                  .presentation =
+                      settings::WidgetSettingPresentation{
+                          .group = "workspaces.list",
+                          .visibleWhen = nameLabelsShown(),
                       },
               }),
               field<&Options::labelsOnlyWhenOccupied>({

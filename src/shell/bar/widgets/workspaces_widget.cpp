@@ -39,6 +39,21 @@ namespace {
 
   constexpr float workspaceLabelFontSize(bool minimal) { return minimal ? Style::fontSizeBody : Style::fontSizeMini; }
 
+  // Sway sorts workspaces named like "10:web" by the number before the colon.
+  // Drop that "10:" so only "web" is shown. Names without such a prefix stay as they are.
+  std::string stripWorkspaceNumberPrefix(const std::string& name) {
+    const std::size_t colon = name.find(':');
+    if (colon == 0 || colon == std::string::npos || colon + 1 >= name.size()) {
+      return name;
+    }
+    for (std::size_t i = 0; i < colon; ++i) {
+      if (name[i] < '0' || name[i] > '9') {
+        return name;
+      }
+    }
+    return name.substr(colon + 1);
+  }
+
   // Numeric workspace IDs ("10", "11") must not be truncated like word labels.
   bool isNumericLabel(std::string_view label) {
     return !label.empty()
@@ -73,8 +88,8 @@ WorkspacesWidget::WorkspacesWidget(
 )
     : m_platform(platform), m_configService(config), m_output(output), m_labelSource(options.labelSource),
       m_showLabels(options.showLabels), m_maxLabelChars(options.maxLabelChars),
-      m_labelsOnlyWhenOccupied(options.labelsOnlyWhenOccupied), m_showIcons(options.showIcons),
-      m_colorizeIcons(options.colorizeIcons), m_hideWhenEmpty(options.hideWhenEmpty),
+      m_stripNumberPrefix(options.stripNumberPrefix), m_labelsOnlyWhenOccupied(options.labelsOnlyWhenOccupied),
+      m_showIcons(options.showIcons), m_colorizeIcons(options.colorizeIcons), m_hideWhenEmpty(options.hideWhenEmpty),
       m_monitors(std::move(options.monitors)), m_separator(std::move(options.separator)),
       m_pillScale(options.pillScale), m_activePillSize(std::clamp(options.activePillSize, 0.25F, 8.0F)),
       m_inactivePillSize(std::clamp(options.inactivePillSize, 0.25F, 8.0F)), m_style(options.style),
@@ -1490,6 +1505,9 @@ std::string WorkspacesWidget::workspaceLabel(const Workspace& workspace, std::si
     }
   } else {
     label = !workspace.name.empty() ? workspace.name : workspace.id;
+    if (m_stripNumberPrefix) {
+      label = stripWorkspaceNumberPrefix(label);
+    }
   }
 
   // Only truncate non-numeric labels (words like "VESKTOP" → "VE").
@@ -1503,7 +1521,9 @@ std::string WorkspacesWidget::workspaceLabel(const Workspace& workspace, std::si
 
 std::string
 WorkspacesWidget::workspaceTooltipText(const Workspace& workspace, const std::string& label, bool showLabel) {
-  if (workspace.name.empty() || (showLabel && label == workspace.name)) {
+  // A label that spells out the name without its sway number prefix needs no tooltip either.
+  if (workspace.name.empty()
+      || (showLabel && (label == workspace.name || label == stripWorkspaceNumberPrefix(workspace.name)))) {
     return {};
   }
   return workspace.name;
