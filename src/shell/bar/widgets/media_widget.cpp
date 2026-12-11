@@ -1,6 +1,7 @@
 #include "shell/bar/widgets/media_widget.h"
 
 #include "core/log.h"
+#include "cursor-shape-v1-client-protocol.h"
 #include "dbus/mpris/mpris_art.h"
 #include "dbus/mpris/mpris_service.h"
 #include "i18n/i18n.h"
@@ -33,7 +34,8 @@ MediaWidget::MediaWidget(MprisService* mpris, HttpClient* httpClient, wl_output*
       m_hideWhenIdle(options.hideWhenIdle), m_rotateAlbumArt(options.rotateAlbumArt),
       m_circularAlbumArt(options.circularAlbumArt), m_albumArtOnly(options.albumArtOnly),
       m_hideAlbumArt(options.hideAlbumArt), m_hideArtist(options.hideArtist), m_artistFirst(options.artistFirst),
-      m_showProgress(options.showProgress), m_glyphPosition(options.glyphPosition) {
+      m_showProgress(options.showProgress), m_showControls(options.showControls),
+      m_glyphPosition(options.glyphPosition) {
   setPeek(options.peek && !options.albumArtOnly && !options.hideAlbumArt, options.peekDelayMs);
 }
 
@@ -106,6 +108,36 @@ void MediaWidget::create() {
       })
   );
 
+  if (m_showControls) {
+    // Each button takes left clicks only, so the widget's own click actions still work around them.
+    const std::array<std::pair<const char*, bool (MprisService::*)()>, 3> controls{{
+        {"media-prev", &MprisService::previousActive},
+        {"media-play", &MprisService::playPauseActive},
+        {"media-next", &MprisService::nextActive},
+    }};
+    for (std::size_t i = 0; i < controls.size(); ++i) {
+      auto button = ui::inputArea({
+          .out = &m_controls[i].area,
+          .cursorShape = WP_CURSOR_SHAPE_DEVICE_V1_SHAPE_POINTER,
+          .visible = false,
+      });
+      button->addChild(
+          ui::glyph({
+              .out = &m_controls[i].glyph,
+              .glyph = controls[i].first,
+              .glyphSize = Style::baseGlyphSize * m_contentScale,
+              .color = widgetForegroundOr(colorSpecFromRole(ColorRole::OnSurface)),
+          })
+      );
+      button->setOnClick([this, action = controls[i].second](const InputArea::PointerData& data) {
+        if (data.button == BTN_LEFT && m_mpris != nullptr) {
+          (m_mpris->*action)();
+        }
+      });
+      area->addChild(std::move(button));
+    }
+  }
+
   setRoot(std::move(area));
 }
 
@@ -162,9 +194,40 @@ void MediaWidget::doLayout(Renderer& renderer, float containerWidth, float conta
   const bool showLabel = m_label->visible();
   applyTitleScrollMode(showLabel);
 
+  // The buttons sit at the end of the widget and take their room out of the title's share.
+  const bool showControls = m_showControls && !artOnly && active.has_value();
+  float controlsWidth = 0.0F;
+  float controlsHeight = 0.0F;
+  for (std::size_t i = 0; i < m_controls.size(); ++i) {
+    auto& control = m_controls[i];
+    if (control.area == nullptr || control.glyph == nullptr) {
+      continue;
+    }
+    control.area->setVisible(showControls);
+    if (!showControls) {
+      control.area->setSize(0.0F, 0.0F);
+      continue;
+    }
+    if (i == 1) {
+      control.glyph->setGlyph(m_lastPlaybackStatus == "Playing" ? "media-pause" : "media-play");
+    }
+    control.glyph->setGlyphSize(Style::baseGlyphSize * m_contentScale);
+    control.glyph->setColor(widgetForegroundOr(colorSpecFromRole(ColorRole::OnSurface)));
+    control.glyph->measure(renderer);
+    control.glyph->setPosition(0.0F, 0.0F);
+    control.area->setSize(control.glyph->width(), control.glyph->height());
+    controlsWidth += control.glyph->width();
+    controlsHeight = std::max(controlsHeight, control.glyph->height());
+  }
+  if (showControls) {
+    controlsWidth += Style::spaceXs * static_cast<float>(m_controls.size() - 1);
+  }
+  const float controlsSpacing = showControls ? Style::spaceSm : 0.0F;
+
   const float leadingWidth = showArtSlot ? artSize : (showEmptyGlyph ? m_emptyGlyph->width() : 0.0F);
   const float spacing = showLabel && leadingWidth > 0.0F ? Style::spaceXs : 0.0F;
-  const float labelMaxWidth = showLabel ? std::max(0.0F, maxLength - leadingWidth - spacing) : 0.0F;
+  const float labelMaxWidth =
+      showLabel ? std::max(0.0F, maxLength - leadingWidth - spacing - controlsSpacing - controlsWidth) : 0.0F;
   m_label->setMaxWidth(labelMaxWidth);
   m_label->measure(renderer);
 
@@ -175,6 +238,7 @@ void MediaWidget::doLayout(Renderer& renderer, float containerWidth, float conta
   if (showEmptyGlyph) {
     contentHeight = std::max(contentHeight, m_emptyGlyph->height());
   }
+  contentHeight = std::max(contentHeight, controlsHeight);
   if (artOnly) {
     if (showArtSlot) {
       m_art->setPosition(0.0F, 0.0F);
@@ -189,13 +253,25 @@ void MediaWidget::doLayout(Renderer& renderer, float containerWidth, float conta
       rootNode->setSize(0.0F, 0.0F);
     }
   } else {
-    const float contentWidth = leadingWidth + spacing + (showLabel ? m_label->width() : 0.0F);
+    const float contentWidth =
+        leadingWidth + spacing + (showLabel ? m_label->width() : 0.0F) + controlsSpacing + controlsWidth;
     rootNode->setSize(std::clamp(contentWidth, minLength, maxLength), contentHeight);
     const bool glyphAfter = m_glyphPosition == GlyphPosition::After;
     const float glyphX = glyphAfter ? rootNode->width() - leadingWidth : 0.0F;
     m_art->setPosition(glyphX, std::round((contentHeight - artSize) * 0.5F));
     m_emptyGlyph->setPosition(glyphX, std::round((contentHeight - m_emptyGlyph->height()) * 0.5F));
     m_label->setPosition(glyphAfter ? 0.0F : leadingWidth + spacing, (contentHeight - m_label->height()) * 0.5F);
+    if (showControls) {
+      // Right after the title. With the glyph after the title, the buttons go just before the glyph.
+      float controlX = glyphAfter ? glyphX - spacing - controlsWidth : rootNode->width() - controlsWidth;
+      for (auto& control : m_controls) {
+        if (control.area == nullptr || control.glyph == nullptr) {
+          continue;
+        }
+        control.area->setPosition(controlX, std::round((contentHeight - control.area->height()) * 0.5F));
+        controlX += control.area->width() + Style::spaceXs;
+      }
+    }
   }
   const float peekOffset =
       applyPeek(rootNode->width(), artOnly ? rootNode->width() : leadingWidth, m_glyphPosition, false);
@@ -203,6 +279,11 @@ void MediaWidget::doLayout(Renderer& renderer, float containerWidth, float conta
     m_art->setPosition(m_art->x() + peekOffset, m_art->y());
     m_emptyGlyph->setPosition(m_emptyGlyph->x() + peekOffset, m_emptyGlyph->y());
     m_label->setPosition(m_label->x() + peekOffset, m_label->y());
+    for (auto& control : m_controls) {
+      if (control.area != nullptr) {
+        control.area->setPosition(control.area->x() + peekOffset, control.area->y());
+      }
+    }
   }
   m_progressBar->setVisible(showProgressFill);
   if (showProgressFill) {
@@ -362,7 +443,12 @@ void MediaWidget::syncState(Renderer& renderer, const std::optional<MprisPlayerI
     if (needsFrameTick()) {
       requestFrameTick();
     }
-    requestRedraw();
+    // The play/pause button swaps its glyph in layout.
+    if (m_showControls) {
+      requestUpdate();
+    } else {
+      requestRedraw();
+    }
     return;
   }
 

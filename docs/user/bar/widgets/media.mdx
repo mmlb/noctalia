@@ -28,6 +28,7 @@ Left-click opens the Media tab in the control center; right-click toggles play/p
 | `max_length`         | number | `220`      | Maximum widget length in pixels (hidden when `album_art_only` is enabled)                                                      |
 | `art_size`           | number | `16`       | Artwork size in pixels before scale                                                                                            |
 | `title_scroll`       | string | `"none"`   | Media title scrolling mode: `"none"`, `"always"`, `"on_hover"`, or `"while_playing"` (hidden when `album_art_only` is enabled) |
+| `show_controls`      | bool   | `false`    | Show previous, play/pause and next buttons after the track title; they take their room from `max_length` (horizontal bars; hidden when `album_art_only` is enabled)|
 | `hide_when_no_media` | bool   | `false`    | Hide the widget when no MPRIS player is active                                                                                 |
 | `hide_when_idle`     | bool   | `false`    | Hide the widget while the active MPRIS player is paused or stopped                                                             |
 
@@ -37,4 +38,5 @@ artist_first = true
 art_size     = 24
 hide_when_no_media = true
 hide_when_idle = true
+show_controls = true
 ```
