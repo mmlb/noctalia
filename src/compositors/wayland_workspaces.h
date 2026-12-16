@@ -48,6 +48,7 @@ public:
   std::vector<WorkspaceWindow> workspaceWindows(wl_output* output) const;
   std::vector<std::string> openOverlayWorkspaceKeys(wl_output* output) const;
   void focusWindow(const std::string& windowId) const;
+  bool closeWindow(const std::string& windowId) const;
 
   std::vector<Workspace> all() const;
   std::vector<Workspace> forOutput(wl_output* output) const;

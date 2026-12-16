@@ -224,7 +224,9 @@ namespace {
   void activateWindowSwitcherEntry(CompositorPlatform& platform, const WindowSwitcherEntry& entry) {
     // Niri: foreign-toplevel activate does not reliably focus/scroll the column.
     // Umbriel: its [input.cursor] follows_focus setting decides whether the pointer warps.
-    if ((compositors::isNiri() || compositors::isUmbriel()) && !entry.windowId.empty()) {
+    // Sway: entries have no exact toplevel handle, only one matched by app id and title, which picks
+    // the wrong window when two share both.
+    if ((compositors::isNiri() || compositors::isUmbriel() || compositors::isSway()) && !entry.windowId.empty()) {
       platform.focusCompositorWindow(entry.windowId);
       return;
     }
@@ -358,7 +360,14 @@ namespace {
     entry.title = !assignment.title.empty() ? assignment.title : entry.appLabel;
     resolveWindowIcon(entry, assignment.iconName, assignment.iconPixels, iconResolver, iconSize, iconSource);
     entry.closeHandle = resolveCloseHandle(platform, entry.windowId, entry.appId, entry.title);
-    entry.captureHandle = resolveCaptureHandle(platform.foreignToplevels(), entry.appId, entry.title);
+    if (!assignment.extIdentifier.empty()) {
+      entry.captureHandle = reinterpret_cast<std::uintptr_t>(
+          platform.foreignToplevels().extHandleForIdentifier(assignment.extIdentifier)
+      );
+    }
+    if (entry.captureHandle == 0) {
+      entry.captureHandle = resolveCaptureHandle(platform.foreignToplevels(), entry.appId, entry.title);
+    }
     return entry;
   }
 
@@ -1198,27 +1207,30 @@ void WindowSwitcher::closeWindowAt(std::size_t index) {
     return;
   }
   const WindowSwitcherEntry& entry = m_windows[index];
-  zwlr_foreign_toplevel_handle_v1* handle = nullptr;
-  if (entry.closeHandle != 0) {
-    handle = reinterpret_cast<zwlr_foreign_toplevel_handle_v1*>(entry.closeHandle);
-    if (!m_platform->containsWlrToplevelHandle(handle)) {
-      handle = nullptr;
-    }
-  }
-  if (handle == nullptr && !entry.windowId.empty()) {
-    handle = m_platform->toplevelHandleForCompositorWindowId(entry.windowId);
-  }
-  if (handle == nullptr) {
-    const std::uintptr_t resolved = resolveCloseHandle(*m_platform, entry.windowId, entry.appId, entry.title);
-    if (resolved != 0) {
-      handle = reinterpret_cast<zwlr_foreign_toplevel_handle_v1*>(resolved);
+  // Handles may be matched by app id and title only, so close by id where the backend can.
+  if (!m_platform->closeWorkspaceWindow(entry.windowId)) {
+    zwlr_foreign_toplevel_handle_v1* handle = nullptr;
+    if (entry.closeHandle != 0) {
+      handle = reinterpret_cast<zwlr_foreign_toplevel_handle_v1*>(entry.closeHandle);
       if (!m_platform->containsWlrToplevelHandle(handle)) {
         handle = nullptr;
       }
     }
-  }
-  if (handle != nullptr) {
-    m_platform->closeToplevel(handle);
+    if (handle == nullptr && !entry.windowId.empty()) {
+      handle = m_platform->toplevelHandleForCompositorWindowId(entry.windowId);
+    }
+    if (handle == nullptr) {
+      const std::uintptr_t resolved = resolveCloseHandle(*m_platform, entry.windowId, entry.appId, entry.title);
+      if (resolved != 0) {
+        handle = reinterpret_cast<zwlr_foreign_toplevel_handle_v1*>(resolved);
+        if (!m_platform->containsWlrToplevelHandle(handle)) {
+          handle = nullptr;
+        }
+      }
+    }
+    if (handle != nullptr) {
+      m_platform->closeToplevel(handle);
+    }
   }
 
   const std::size_t previousCount = m_windows.size();

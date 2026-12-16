@@ -137,6 +137,9 @@ public:
   void closeToplevel(zwlr_foreign_toplevel_handle_v1* handle);
   void closeToplevelInfo(const ToplevelInfo& window);
   void focusCompositorWindow(const std::string& windowId, bool warpPointer = false) const;
+  // Close a window by its workspaceWindowAssignments() id. Returns false when the workspace backend
+  // cannot close by id, so the caller can fall back to a toplevel handle.
+  bool closeWorkspaceWindow(const std::string& windowId) const;
 
   // Focus `output` before spawning (Hyprland) so clients follow the launch monitor.
   void prepareAppLaunchOnOutput(wl_output* output);

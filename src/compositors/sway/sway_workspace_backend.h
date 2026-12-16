@@ -42,6 +42,7 @@ public:
   void parseTree(std::string_view payload);
   std::vector<WorkspaceWindow> workspaceWindows(wl_output* output) const override;
   void focusWindow(const std::string& windowId) override;
+  bool closeWindow(const std::string& windowId) override;
   std::optional<std::string> focusedWorkspaceWindowId() const override {
     return m_focusedWindowId.empty() ? std::nullopt : std::optional(m_focusedWindowId);
   }

@@ -195,6 +195,7 @@ namespace {
               .x = x,
               .y = y,
               .outputName = {},
+              .extIdentifier = extIdentifier,
           }
       );
     }
@@ -421,6 +422,15 @@ void SwayWorkspaceBackend::focusWindow(const std::string& windowId) {
   }
 
   m_runtime.sendMessage(ipc::kRunCommand, "[con_id=" + windowId + "] focus");
+}
+
+bool SwayWorkspaceBackend::closeWindow(const std::string& windowId) {
+  if (!m_runtime.connected() || windowId.empty()) {
+    return false;
+  }
+
+  m_runtime.sendMessage(ipc::kRunCommand, "[con_id=" + windowId + "] kill");
+  return true;
 }
 
 void SwayWorkspaceBackend::cleanup() { m_runtime.cleanup(); }

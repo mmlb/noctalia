@@ -74,6 +74,12 @@ int main() {
   backend.parseTree(tree(false, {left, right}));
   TEST_CHECK(backend.focusedWorkspaceWindowId() == std::optional<std::string>("39"));
 
+  // Windows that share an app id and title still carry their own identifier.
+  const auto windows = backend.workspaceWindows(nullptr);
+  TEST_CHECK(windows.size() == 2);
+  TEST_CHECK(windows[0].windowId == "14" && windows[0].extIdentifier == "tok-left");
+  TEST_CHECK(windows[1].windowId == "39" && windows[1].extIdentifier == "tok-right");
+
   // Focus on the workspace clears it.
   right["focused"] = false;
   backend.parseTree(tree(true, {left, right}));

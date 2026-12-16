@@ -36,6 +36,8 @@ struct WorkspaceWindow {
   std::int32_t y = 0;
   std::string outputName;
   std::optional<WindowMinimizeState> minimizeState;
+  // Ext-foreign-toplevel identifier, when the backend's window model carries one next to windowId.
+  std::string extIdentifier;
 };
 
 struct ToplevelIconPixels;
@@ -50,6 +52,7 @@ struct WorkspaceWindowAssignment {
   std::string iconName;
   std::shared_ptr<const ToplevelIconPixels> iconPixels;
   std::optional<WindowMinimizeState> minimizeState;
+  std::string extIdentifier;
 };
 
 struct TaskbarWindowCandidate {
@@ -92,6 +95,8 @@ public:
   // WorkspaceWindow::workspaceKey namespace.
   virtual std::vector<std::string> openOverlayWorkspaceKeys(wl_output* /*output*/) const { return {}; }
   virtual void focusWindow(const std::string& /*windowId*/) {}
+  // Returns true if the backend handled the request, so the caller can skip other close paths.
+  virtual bool closeWindow(const std::string& /*windowId*/) { return false; }
   // WorkspaceWindow::windowId of the focused window, for backends whose window ids the rest of
   // the shell does not know as compositor window ids (sway's node ids).
   virtual std::optional<std::string> focusedWorkspaceWindowId() const { return std::nullopt; }

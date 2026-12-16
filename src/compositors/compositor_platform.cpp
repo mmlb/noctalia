@@ -1638,6 +1638,7 @@ std::vector<WorkspaceWindowAssignment> CompositorPlatform::workspaceWindowAssign
             .iconName = std::move(iconName),
             .iconPixels = std::move(iconPixels),
             .minimizeState = window.minimizeState,
+            .extIdentifier = window.extIdentifier,
         }
     );
   }
@@ -1703,6 +1704,10 @@ void CompositorPlatform::focusCompositorWindow(const std::string& windowId, bool
   if (m_workspaces != nullptr) {
     m_workspaces->focusWindow(windowId);
   }
+}
+
+bool CompositorPlatform::closeWorkspaceWindow(const std::string& windowId) const {
+  return m_workspaces != nullptr && m_workspaces->closeWindow(windowId);
 }
 
 void CompositorPlatform::prepareAppLaunchOnOutput(wl_output* output) {

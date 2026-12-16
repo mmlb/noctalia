@@ -305,6 +305,10 @@ void WaylandWorkspaces::focusWindow(const std::string& windowId) const {
   }
 }
 
+bool WaylandWorkspaces::closeWindow(const std::string& windowId) const {
+  return m_activeBackend != nullptr && m_activeBackend->closeWindow(windowId);
+}
+
 std::optional<std::string> WaylandWorkspaces::focusedWindowId() const {
   if (m_hyprlandBackend != nullptr) {
     return static_cast<const HyprlandWorkspaceBackend*>(m_hyprlandBackend)->focusedWindowId();
