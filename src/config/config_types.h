@@ -1336,6 +1336,7 @@ struct ShellConfig {
     bool colorizeIcons = false;
     bool showAllOutputs = true;
     bool currentWorkspaceOnly = false;
+    float cardScale = 1.0F;
 
     bool operator==(const WindowSwitcherConfig&) const = default;
   };

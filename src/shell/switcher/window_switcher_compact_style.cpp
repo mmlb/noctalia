@@ -34,12 +34,14 @@ WindowSwitcherStyleLayout computeWindowSwitcherCompactLayout(const WindowSwitche
   const float captionGap = context.showCaption ? Style::spaceMd * context.scale : 0.0F;
   const float availableWidth = std::max(kMinimumLayoutExtent, context.screenWidth - outerMargin * 2.0F);
   const float gapsWidth = cardGap * static_cast<float>(layout.visibleCards - 1);
-  const float desiredCardsWidth =
-      Style::windowSwitcherCompactCardWidth * context.scale * static_cast<float>(layout.visibleCards);
+  const float desiredCardsWidth = Style::windowSwitcherCompactCardWidth
+      * context.scale
+      * context.cardScale
+      * static_cast<float>(layout.visibleCards);
   const float widthScale = std::min(
       1.0F, std::max(kMinimumLayoutExtent, availableWidth - panelPadding * 2.0F - gapsWidth) / desiredCardsWidth
   );
-  float cardWidth = Style::windowSwitcherCompactCardWidth * context.scale * widthScale;
+  float cardWidth = Style::windowSwitcherCompactCardWidth * context.scale * context.cardScale * widthScale;
   float cardHeight = previewFrameHeight(cardWidth, context.scale) + captionGap + captionHeight;
   const float maxPanelHeight = std::max(kMinimumLayoutExtent, context.screenHeight - outerMargin * 2.0F);
   const float fixedHeight = panelPadding * 2.0F + countHeight + sectionGap;

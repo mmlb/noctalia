@@ -69,6 +69,7 @@ namespace {
         .screenWidth = screenWidth,
         .screenHeight = screenHeight,
         .scale = scale,
+        .cardScale = config.cardScale,
         .windowCount = windowCount,
         .selectedIndex = selectedIndex,
         .showCaption = config.showCaption,

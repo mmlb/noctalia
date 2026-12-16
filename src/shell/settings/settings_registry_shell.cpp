@@ -346,6 +346,19 @@ namespace settings::registry {
         enumSelect(ShellConfig::kWindowSwitcherStyles, cfg.shell.windowSwitcher.style),
         "window switcher alt tab style carousel compact grid icons"
     ));
+    {
+      auto e = makeEntry(
+          SettingsSection::Shell, "window-switcher", tr("settings.schema.shell.window-switcher-card-scale.label"),
+          tr("settings.schema.shell.window-switcher-card-scale.description"),
+          {"shell", "window_switcher", "card_scale"},
+          sliderFor(cfg.shell.windowSwitcher.cardScale, noctalia::config::schema::kScaleRange, false),
+          "window switcher alt tab size scale larger preview card"
+      );
+      e.visibleWhen = [](const Config& c) {
+        return c.shell.windowSwitcher.style != ShellConfig::WindowSwitcherStyle::Icons;
+      };
+      entries.push_back(std::move(e));
+    }
     entries.push_back(makeEntry(
         SettingsSection::Shell, "window-switcher", tr("settings.schema.shell.window-switcher-mru.label"),
         tr("settings.schema.shell.window-switcher-mru.description"), {"shell", "window_switcher", "mru"},

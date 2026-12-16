@@ -3828,6 +3828,10 @@
           "description": "Open the launcher when typing in umbriel overview; uses a tiny keyboard-focus surface while overview is open",
           "label": "Type to Launch"
         },
+        "window-switcher-card-scale": {
+          "description": "Make the window previews larger or smaller; fewer fit side by side as they grow",
+          "label": "Preview Size"
+        },
         "window-switcher-current-workspace-only": {
           "description": "List only windows on the active workspace; turn off to include windows from every workspace",
           "label": "Current Workspace Only"

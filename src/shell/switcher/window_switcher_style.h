@@ -19,6 +19,8 @@ struct WindowSwitcherStyleContext {
   float screenWidth = 0.0F;
   float screenHeight = 0.0F;
   float scale = 1.0F;
+  // Extra scale for the cards alone; text, icons and gaps keep following `scale`.
+  float cardScale = 1.0F;
   std::size_t windowCount = 0;
   std::size_t selectedIndex = 0;
   bool showCaption = true;

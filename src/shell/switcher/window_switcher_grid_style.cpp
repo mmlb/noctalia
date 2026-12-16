@@ -16,7 +16,16 @@ WindowSwitcherStyleLayout computeWindowSwitcherGridLayout(const WindowSwitcherSt
   const float maxHeight = std::max(1.0F, context.screenHeight * 0.7F);
   float padding = Style::spaceLg * context.scale;
   float gap = Style::spaceMd * context.scale;
-  float cardWidth = Style::windowSwitcherCompactCardWidth * context.scale;
+  float cardWidth = Style::windowSwitcherCompactCardWidth * context.scale * context.cardScale;
+  // Enlarged cards would only be shrunk back to fit five across, so give up columns instead.
+  while (context.cardScale > 1.0F
+         && layout.gridColumns > 1
+         && cardWidth * static_cast<float>(layout.gridColumns)
+                 + gap * static_cast<float>(layout.gridColumns - 1)
+                 + padding * 2.0F
+             > maxWidth) {
+    --layout.gridColumns;
+  }
   const float frameInset = Style::spaceXs * context.scale;
 
   float cardHeight = std::max(0.0F, cardWidth - frameInset * 2.0F) / Style::windowSwitcherPreviewAspect
