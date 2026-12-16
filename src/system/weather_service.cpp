@@ -360,13 +360,16 @@ bool WeatherService::locationConfigured() const noexcept { return m_hasLocation;
 bool WeatherService::useImperial() const noexcept { return m_activeConfig.unit == "imperial"; }
 
 double WeatherService::displayTemperature(double celsius) const noexcept {
-  if (!useImperial()) {
-    return celsius;
-  }
-  return 32.0 + (celsius * 1.8);
+  return displayTemperature(celsius, useImperial());
 }
 
-const char* WeatherService::displayTemperatureUnit() const noexcept { return useImperial() ? "\u00b0F" : "\u00b0C"; }
+const char* WeatherService::displayTemperatureUnit() const noexcept { return displayTemperatureUnit(useImperial()); }
+
+double WeatherService::displayTemperature(double celsius, bool imperial) noexcept {
+  return imperial ? 32.0 + (celsius * 1.8) : celsius;
+}
+
+const char* WeatherService::displayTemperatureUnit(bool imperial) noexcept { return imperial ? "\u00b0F" : "\u00b0C"; }
 
 std::string_view WeatherService::glyphForCode(std::int32_t code, bool isDay) {
   if (code == 0) {

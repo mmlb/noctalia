@@ -607,6 +607,7 @@
       "no-location-body": "Add your address or enable auto-locate in Location settings.",
       "no-location-title": "No location set",
       "refreshing": "Refreshing weather…",
+      "show-other-unit": "Hold to show the other unit",
       "waiting": "Waiting for weather data"
     }
   },

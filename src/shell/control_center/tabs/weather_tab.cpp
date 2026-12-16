@@ -7,12 +7,14 @@
 #include "render/animation/animation_manager.h"
 #include "render/scene/input_area.h"
 #include "render/scene/tooltip_content.h"
+#include "shell/panel/panel_button_style.h"
 #include "shell/panel/panel_manager.h"
 #include "shell/render/weather_effect_node.h"
 #include "system/weather_service.h"
 #include "time/time_format.h"
 #include "ui/builders.h"
 #include "ui/controls/box.h"
+#include "ui/controls/button.h"
 
 #include <algorithm>
 #include <array>
@@ -769,6 +771,57 @@ void WeatherTab::doLayout(Renderer& renderer, float contentWidth, float bodyHeig
 
 void WeatherTab::doUpdate(Renderer& renderer) { sync(renderer); }
 
+std::unique_ptr<Flex> WeatherTab::createHeaderActions() {
+  const float scale = contentScale();
+  return ui::row(
+      {
+          .align = FlexAlign::Center,
+          .gap = Style::spaceSm * scale,
+      },
+      ui::button({
+          .out = &m_otherUnitButton,
+          .text = WeatherService::displayTemperatureUnit(!showImperial()),
+          .fontSize = Style::fontSizeBody * scale,
+          .tooltip = i18n::tr("control-center.weather.show-other-unit"),
+          .onPress = [this](float /*localX*/, float /*localY*/, bool pressed) { setShowOtherUnit(pressed); },
+          .configure =
+              [this, scale](Button& button) {
+                panel_button_style::configureHeaderIconButton(button, scale);
+                // The style above makes room for an icon, which would push the text off center.
+                button.clearGlyph();
+                // Only a held pointer works this button, so keyboard navigation skips it.
+                button.setTabStop(false);
+                button.inputArea()->setOnCancel([this] { setShowOtherUnit(false); });
+              },
+      })
+  );
+}
+
+void WeatherTab::setActive(bool active) {
+  if (!active) {
+    m_showOtherUnit = false;
+  }
+}
+
+void WeatherTab::setShowOtherUnit(bool show) {
+  if (m_showOtherUnit == show) {
+    return;
+  }
+  m_showOtherUnit = show;
+  PanelManager::instance().refresh();
+}
+
+bool WeatherTab::showImperial() const {
+  const bool configured = m_weather != nullptr && m_weather->useImperial();
+  return configured != m_showOtherUnit;
+}
+
+double WeatherTab::shownTemperature(double celsius) const {
+  return WeatherService::displayTemperature(celsius, showImperial());
+}
+
+const char* WeatherTab::shownTemperatureUnit() const { return WeatherService::displayTemperatureUnit(showImperial()); }
+
 void WeatherTab::setForecastVisibleRowCount(std::size_t count) {
   const std::size_t visibleCount = std::min(count, kForecastRowCount);
   for (std::size_t i = 0; i < kForecastRowCount; ++i) {
@@ -811,6 +864,8 @@ void WeatherTab::onClose() {
   m_locationPromptBody = nullptr;
   m_forecastColumn = nullptr;
   m_forecastViewPicker = nullptr;
+  m_otherUnitButton = nullptr;
+  m_showOtherUnit = false;
   m_statusLabel = nullptr;
   m_currentGlyph = nullptr;
   m_currentTempLabel = nullptr;
@@ -855,6 +910,13 @@ void WeatherTab::sync(Renderer& renderer) {
   }
 
   showLocationPrompt(false);
+
+  if (m_otherUnitButton != nullptr) {
+    // The label names the unit you get while holding, so it doesn't change during the hold.
+    const bool configuredImperial = m_weather != nullptr && m_weather->useImperial();
+    m_otherUnitButton->setText(WeatherService::displayTemperatureUnit(!configuredImperial));
+    m_otherUnitButton->setVisible(m_weather != nullptr && m_weather->enabled() && m_weather->hasData());
+  }
 
   const bool showLocation = m_config == nullptr || m_config->config().shell.showLocation;
   if (m_updatedLabel != nullptr) {
@@ -944,7 +1006,7 @@ void WeatherTab::sync(Renderer& renderer) {
   const auto& snapshot = m_weather->snapshot();
   if (!snapshot.valid) {
     m_currentGlyph->setColor(colorSpecFromRole(ColorRole::OnSurfaceVariant));
-    m_currentTempLabel->setText(std::format("--{}", m_weather->displayTemperatureUnit()));
+    m_currentTempLabel->setText(std::format("--{}", shownTemperatureUnit()));
     if (m_currentHiLoLabel != nullptr) {
       m_currentHiLoLabel->setText("-- / --");
     }
@@ -994,8 +1056,7 @@ void WeatherTab::sync(Renderer& renderer) {
   m_currentGlyph->setColor(colorSpecFromRole(snapshot.current.isDay ? ColorRole::Primary : ColorRole::Secondary));
   m_currentTempLabel->setText(
       std::format(
-          "{}{}", static_cast<int>(std::lround(m_weather->displayTemperature(snapshot.current.temperatureC))),
-          m_weather->displayTemperatureUnit()
+          "{}{}", static_cast<int>(std::lround(shownTemperature(snapshot.current.temperatureC))), shownTemperatureUnit()
       )
   );
   if (m_currentHiLoLabel != nullptr) {
@@ -1003,13 +1064,9 @@ void WeatherTab::sync(Renderer& renderer) {
       m_currentHiLoLabel->setText(
           std::format(
               "{} / {}{}",
-              static_cast<int>(
-                  std::lround(m_weather->displayTemperature(snapshot.forecastDays.front().temperatureMinC))
-              ),
-              static_cast<int>(
-                  std::lround(m_weather->displayTemperature(snapshot.forecastDays.front().temperatureMaxC))
-              ),
-              m_weather->displayTemperatureUnit()
+              static_cast<int>(std::lround(shownTemperature(snapshot.forecastDays.front().temperatureMinC))),
+              static_cast<int>(std::lround(shownTemperature(snapshot.forecastDays.front().temperatureMaxC))),
+              shownTemperatureUnit()
           )
       );
     } else {
@@ -1029,7 +1086,7 @@ void WeatherTab::sync(Renderer& renderer) {
   );
   m_statusLabel->setVisible(!status.empty());
   if (m_windLabel != nullptr) {
-    const bool imperial = m_weather->useImperial();
+    const bool imperial = showImperial();
     const double windSpeed = imperial ? snapshot.current.windSpeedKmh * 0.621371 : snapshot.current.windSpeedKmh;
     const char* windUnit =
         imperial ? "mph" : (snapshot.currentUnits.windSpeed.empty() ? "km/h" : snapshot.currentUnits.windSpeed.c_str());
@@ -1054,19 +1111,17 @@ void WeatherTab::sync(Renderer& renderer) {
                                        : std::string("--")
     );
   }
-  const auto* unit = m_weather->displayTemperatureUnit();
+  const auto* unit = shownTemperatureUnit();
   if (m_feelsLikeLabel != nullptr) {
     const auto& apparent = snapshot.current.apparentTemperatureC;
     m_feelsLikeLabel->setText(
-        apparent.has_value()
-            ? std::format("{}{}", static_cast<int>(std::lround(m_weather->displayTemperature(*apparent))), unit)
-            : std::string("--")
+        apparent.has_value() ? std::format("{}{}", static_cast<int>(std::lround(shownTemperature(*apparent))), unit)
+                             : std::string("--")
     );
   }
   if (m_tempMinLabel != nullptr) {
     if (!snapshot.forecastDays.empty()) {
-      const int temp =
-          static_cast<int>(std::lround(m_weather->displayTemperature(snapshot.forecastDays.front().temperatureMinC)));
+      const int temp = static_cast<int>(std::lround(shownTemperature(snapshot.forecastDays.front().temperatureMinC)));
       m_tempMinLabel->setText(std::format("{}{}", temp, unit));
     } else {
       m_tempMinLabel->setText("--");
@@ -1074,15 +1129,14 @@ void WeatherTab::sync(Renderer& renderer) {
   }
   if (m_tempMaxLabel != nullptr) {
     if (!snapshot.forecastDays.empty()) {
-      const int temp =
-          static_cast<int>(std::lround(m_weather->displayTemperature(snapshot.forecastDays.front().temperatureMaxC)));
+      const int temp = static_cast<int>(std::lround(shownTemperature(snapshot.forecastDays.front().temperatureMaxC)));
       m_tempMaxLabel->setText(std::format("{}{}", temp, unit));
     } else {
       m_tempMaxLabel->setText("--");
     }
   }
   if (m_elevationLabel != nullptr) {
-    const bool imperial = m_weather->useImperial();
+    const bool imperial = showImperial();
     const int elevation = static_cast<int>(imperial ? snapshot.elevationM * 3.28084 : snapshot.elevationM);
     m_elevationLabel->setText(std::format("{}{}", elevation, imperial ? "ft" : "m"));
   }
@@ -1153,12 +1207,10 @@ void WeatherTab::syncDailyForecast(Renderer& renderer, const WeatherSnapshot& sn
     const auto& day = snapshot.forecastDays[i + forecastStart];
     const std::string condition = WeatherService::shortDescriptionForCode(day.weatherCode);
     const std::string tempHigh = std::format(
-        "{}{}", static_cast<int>(std::lround(m_weather->displayTemperature(day.temperatureMaxC))),
-        m_weather->displayTemperatureUnit()
+        "{}{}", static_cast<int>(std::lround(shownTemperature(day.temperatureMaxC))), shownTemperatureUnit()
     );
     const std::string tempLow = std::format(
-        "{}{}", static_cast<int>(std::lround(m_weather->displayTemperature(day.temperatureMinC))),
-        m_weather->displayTemperatureUnit()
+        "{}{}", static_cast<int>(std::lround(shownTemperature(day.temperatureMinC))), shownTemperatureUnit()
     );
     const std::string sunrise =
         day.sunriseIso.empty() ? std::string("--") : formatIsoTime(day.sunriseIso, timeFormat.c_str());
@@ -1208,7 +1260,7 @@ void WeatherTab::syncDailyForecast(Renderer& renderer, const WeatherSnapshot& sn
 
 void WeatherTab::syncHourlyForecast(Renderer& renderer, const WeatherSnapshot& snapshot) {
   const std::size_t visibleForecastCount = std::min(kForecastRowCount, snapshot.forecastHours.size());
-  const bool imperial = m_weather != nullptr && m_weather->useImperial();
+  const bool imperial = showImperial();
   const char* windUnit =
       imperial ? "mph" : (snapshot.hourlyUnits.windSpeed.empty() ? "km/h" : snapshot.hourlyUnits.windSpeed.c_str());
   const std::string timeFormat = m_config != nullptr && !m_config->config().shell.timeFormat.empty()
@@ -1222,7 +1274,7 @@ void WeatherTab::syncHourlyForecast(Renderer& renderer, const WeatherSnapshot& s
     }
 
     const auto& hour = snapshot.forecastHours[i];
-    const int displayTemp = static_cast<int>(std::lround(m_weather->displayTemperature(hour.temperatureC)));
+    const int displayTemp = static_cast<int>(std::lround(shownTemperature(hour.temperatureC)));
     const double displayWind = imperial ? hour.windSpeedKmh * 0.621371 : hour.windSpeedKmh;
     const std::string displayWindText = std::format("{} {}", static_cast<int>(std::lround(displayWind)), windUnit);
     const std::string condition = WeatherService::shortDescriptionForCode(hour.weatherCode);
@@ -1253,7 +1305,7 @@ void WeatherTab::syncHourlyForecast(Renderer& renderer, const WeatherSnapshot& s
       m_forecastSep[i]->setVisible(false);
     }
     if (m_forecastMaxTemps[i] != nullptr) {
-      m_forecastMaxTemps[i]->setText(std::format("{}{}", displayTemp, m_weather->displayTemperatureUnit()));
+      m_forecastMaxTemps[i]->setText(std::format("{}{}", displayTemp, shownTemperatureUnit()));
       m_forecastMaxTemps[i]->clearTooltip();
       m_forecastMaxTemps[i]->measure(renderer);
     }

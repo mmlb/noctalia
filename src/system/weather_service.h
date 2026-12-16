@@ -130,6 +130,10 @@ public:
   double displayTemperature(double celsius) const noexcept;
   const char* displayTemperatureUnit() const noexcept;
 
+  // The same, for a unit other than the configured one.
+  static double displayTemperature(double celsius, bool imperial) noexcept;
+  static const char* displayTemperatureUnit(bool imperial) noexcept;
+
   static std::string_view glyphForCode(std::int32_t code, bool isDay);
   static std::string shortDescriptionForCode(std::int32_t code);
   static std::string descriptionForCode(std::int32_t code);

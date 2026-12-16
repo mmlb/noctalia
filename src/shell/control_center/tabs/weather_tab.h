@@ -10,6 +10,7 @@
 #include <cstdint>
 
 class Box;
+class Button;
 class WeatherEffectNode;
 class Flex;
 class Glyph;
@@ -26,6 +27,8 @@ public:
   WeatherTab(WeatherService* weather, ConfigService* config);
 
   std::unique_ptr<Flex> create() override;
+  std::unique_ptr<Flex> createHeaderActions() override;
+  void setActive(bool active) override;
   void onClose() override;
   void onFrameTick(float deltaMs, Renderer& renderer) override;
 
@@ -38,6 +41,11 @@ private:
   void doLayout(Renderer& renderer, float contentWidth, float bodyHeight) override;
   void doUpdate(Renderer& renderer) override;
   void sync(Renderer& renderer);
+  // Shows the unit that isn't configured, for as long as the header button is held.
+  void setShowOtherUnit(bool show);
+  [[nodiscard]] bool showImperial() const;
+  [[nodiscard]] double shownTemperature(double celsius) const;
+  [[nodiscard]] const char* shownTemperatureUnit() const;
   void beginForecastSlideOut(ForecastView nextView);
   void beginForecastSlideIn();
   void applyForecastSlide(float progress, bool slidingIn);
@@ -68,6 +76,8 @@ private:
   Flex* m_forecastColumn = nullptr;
   Flex* m_forecastRowsContainer = nullptr;
   Segmented* m_forecastViewPicker = nullptr;
+  Button* m_otherUnitButton = nullptr;
+  bool m_showOtherUnit = false;
   Label* m_statusLabel = nullptr;
   Glyph* m_currentGlyph = nullptr;
   Label* m_currentTempLabel = nullptr;
