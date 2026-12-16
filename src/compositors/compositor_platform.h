@@ -155,6 +155,9 @@ public:
   zwlr_foreign_toplevel_handle_v1* toplevelHandleForCompositorWindowId(std::string_view windowId) const;
   bool isCompositorWindowIdKnown(std::string_view windowId) const;
   std::optional<std::string> focusedCompositorWindowId() const;
+  // Focused window in the id namespace of workspaceWindowAssignments(). Also covers compositors
+  // whose window ids focusedCompositorWindowId() does not report (sway).
+  std::optional<std::string> focusedAssignmentWindowId() const;
   // Live ext handle for a compositor window id (Hyprland mapping, or the committed ext identifier
   // on compositors that publish one), nullptr when unknown.
   ext_foreign_toplevel_handle_v1* extHandleForCompositorWindowId(std::string_view windowId) const;
@@ -282,6 +285,6 @@ private:
   std::unique_ptr<compositors::kde::KwinActiveWindow> m_kwinActiveWindow;
   std::unique_ptr<OutputProbe> m_outputProbe;
   std::vector<WorkspaceModelSnapshot> m_lastWorkspaceModelSnapshot;
-  std::optional<std::string> m_lastFocusedCompositorWindowId;
+  std::optional<std::string> m_lastFocusedWindowId;
   bool m_initialized = false;
 };

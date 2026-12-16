@@ -57,6 +57,8 @@ public:
   wl_output* dwlIpcSelectedOutput() const;
   std::optional<std::pair<std::string, std::string>> dwlIpcFocusedClientOnOutput(wl_output* output) const;
   std::optional<std::string> focusedWindowId() const;
+  // Focused window in the id namespace of workspaceWindows().
+  std::optional<std::string> focusedWorkspaceWindowId() const;
   // Sway's ext-foreign-toplevel identifier for the focused view; see WorkspaceBackend for why
   // this is not the same namespace as focusedWindowId().
   std::optional<std::string> focusedExtToplevelIdentifier() const;

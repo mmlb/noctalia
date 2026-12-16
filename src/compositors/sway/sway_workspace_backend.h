@@ -42,6 +42,9 @@ public:
   void parseTree(std::string_view payload);
   std::vector<WorkspaceWindow> workspaceWindows(wl_output* output) const override;
   void focusWindow(const std::string& windowId) override;
+  std::optional<std::string> focusedWorkspaceWindowId() const override {
+    return m_focusedWindowId.empty() ? std::nullopt : std::optional(m_focusedWindowId);
+  }
   std::optional<std::string> focusedExtToplevelIdentifier() const override {
     if (!m_publishesExtToplevelIdentity || m_focusedExtToplevelIdentifier.empty()) {
       return std::nullopt;
@@ -85,6 +88,8 @@ private:
   std::unordered_map<std::string, std::size_t> m_workspaceOccupancy;
   std::unordered_map<std::string, std::vector<std::string>> m_workspaceApps;
   std::vector<WorkspaceWindow> m_workspaceWindows;
+  // Node id of the focused entry in m_workspaceWindows, empty while no window has focus.
+  std::string m_focusedWindowId;
   // sway publishes ext-foreign-toplevel identifier per view, kept for the focused one
   // only. Empty until a snapshot names it. m_publishesExtToplevelIdentity records that the field
   // was seen.

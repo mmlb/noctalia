@@ -66,6 +66,19 @@ int main() {
   backend.parseTree(tree(true, {viewNode("foot", "foot", false, "tok-native")}));
   TEST_CHECK(!backend.focusedExtToplevelIdentifier().has_value());
 
+  // The focused window is also named by its node id, the namespace workspaceWindows() uses.
+  auto left = viewNode("~", "foot", false, "tok-left");
+  left["id"] = 14;
+  auto right = viewNode("~", "foot", true, "tok-right");
+  right["id"] = 39;
+  backend.parseTree(tree(false, {left, right}));
+  TEST_CHECK(backend.focusedWorkspaceWindowId() == std::optional<std::string>("39"));
+
+  // Focus on the workspace clears it.
+  right["focused"] = false;
+  backend.parseTree(tree(true, {left, right}));
+  TEST_CHECK(!backend.focusedWorkspaceWindowId().has_value());
+
   // No sway IPC socket in a test, so the capability stays off and callers keep their fallback.
   TEST_CHECK(!backend.publishesExtToplevelIdentity());
   return 0;

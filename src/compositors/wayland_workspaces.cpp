@@ -312,6 +312,10 @@ std::optional<std::string> WaylandWorkspaces::focusedWindowId() const {
   return std::nullopt;
 }
 
+std::optional<std::string> WaylandWorkspaces::focusedWorkspaceWindowId() const {
+  return m_activeBackend != nullptr ? m_activeBackend->focusedWorkspaceWindowId() : std::nullopt;
+}
+
 std::optional<std::string> WaylandWorkspaces::focusedExtToplevelIdentifier() const {
   return m_swayBackend->focusedExtToplevelIdentifier();
 }

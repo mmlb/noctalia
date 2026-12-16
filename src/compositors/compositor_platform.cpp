@@ -1330,6 +1330,13 @@ std::optional<std::string> CompositorPlatform::focusedCompositorWindowId() const
   return std::nullopt;
 }
 
+std::optional<std::string> CompositorPlatform::focusedAssignmentWindowId() const {
+  if (auto id = focusedCompositorWindowId(); id.has_value()) {
+    return id;
+  }
+  return m_workspaces != nullptr ? m_workspaces->focusedWorkspaceWindowId() : std::nullopt;
+}
+
 ext_foreign_toplevel_handle_v1*
 CompositorPlatform::extHandleForCompositorWindowId(const std::string_view windowId) const {
   ext_foreign_toplevel_handle_v1* extHandle = nullptr;
@@ -1372,16 +1379,16 @@ bool CompositorPlatform::hasExactExtToplevelIdentity() const noexcept {
 void CompositorPlatform::setWorkspaceChangeCallback(ChangeCallback callback) {
   m_workspaceChangeCallback = std::move(callback);
   m_lastWorkspaceModelSnapshot = workspaceModelSnapshot();
-  m_lastFocusedCompositorWindowId = focusedCompositorWindowId();
+  m_lastFocusedWindowId = focusedAssignmentWindowId();
   auto wrapper = [this] {
     auto nextSnapshot = workspaceModelSnapshot();
-    auto nextFocused = focusedCompositorWindowId();
+    auto nextFocused = focusedAssignmentWindowId();
     if (sameWorkspaceModelSnapshot(nextSnapshot, m_lastWorkspaceModelSnapshot)
-        && nextFocused == m_lastFocusedCompositorWindowId) {
+        && nextFocused == m_lastFocusedWindowId) {
       return;
     }
     m_lastWorkspaceModelSnapshot = std::move(nextSnapshot);
-    m_lastFocusedCompositorWindowId = std::move(nextFocused);
+    m_lastFocusedWindowId = std::move(nextFocused);
     if (m_workspaceChangeCallback) {
       m_workspaceChangeCallback();
     }

@@ -252,7 +252,7 @@ namespace {
   std::string identityKeyForEntry(const WindowSwitcherEntry& entry) { return entry.identityKey; }
 
   std::string currentFocusedWindowKey(const CompositorPlatform& platform) {
-    const auto focusedId = platform.focusedCompositorWindowId();
+    const auto focusedId = platform.focusedAssignmentWindowId();
     if (focusedId.has_value()) {
       return canonicalWindowId(*focusedId);
     }

@@ -92,6 +92,9 @@ public:
   // WorkspaceWindow::workspaceKey namespace.
   virtual std::vector<std::string> openOverlayWorkspaceKeys(wl_output* /*output*/) const { return {}; }
   virtual void focusWindow(const std::string& /*windowId*/) {}
+  // WorkspaceWindow::windowId of the focused window, for backends whose window ids the rest of
+  // the shell does not know as compositor window ids (sway's node ids).
+  virtual std::optional<std::string> focusedWorkspaceWindowId() const { return std::nullopt; }
   // Ext-foreign-toplevel identifier of the focused window, for compositors that publish one in
   // their IPC tree. Window capture itself needs sway >= 1.12, where
   // ext_foreign_toplevel_image_capture_source_manager_v1 landed. Separate namespace from

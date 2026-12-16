@@ -122,7 +122,7 @@ namespace {
 
   void collectWorkspaceWindows(
       const nlohmann::json& node, const std::string& currentWorkspace, const std::string& currentWorkspaceKey,
-      std::vector<WorkspaceWindow>& windows, std::string& focusedExtToplevelIdentifier,
+      std::vector<WorkspaceWindow>& windows, std::string& focusedWindowId, std::string& focusedExtToplevelIdentifier,
       bool& publishesExtToplevelIdentity
   ) {
     if (!node.is_object()) {
@@ -183,6 +183,9 @@ namespace {
     }
 
     if (isLeaf && !workspaceName.empty() && !workspaceKey.empty() && !appId.empty()) {
+      if (node.value("focused", false)) {
+        focusedWindowId = swayNodeId;
+      }
       windows.push_back(
           WorkspaceWindow{
               .windowId = swayNodeId,
@@ -199,14 +202,16 @@ namespace {
     if (hasNodes) {
       for (const auto& child : *nodesIt) {
         collectWorkspaceWindows(
-            child, workspaceName, workspaceKey, windows, focusedExtToplevelIdentifier, publishesExtToplevelIdentity
+            child, workspaceName, workspaceKey, windows, focusedWindowId, focusedExtToplevelIdentifier,
+            publishesExtToplevelIdentity
         );
       }
     }
     if (hasFloating) {
       for (const auto& child : *floatingIt) {
         collectWorkspaceWindows(
-            child, workspaceName, workspaceKey, windows, focusedExtToplevelIdentifier, publishesExtToplevelIdentity
+            child, workspaceName, workspaceKey, windows, focusedWindowId, focusedExtToplevelIdentifier,
+            publishesExtToplevelIdentity
         );
       }
     }
@@ -428,6 +433,7 @@ void SwayWorkspaceBackend::handleCleanup() {
   m_workspaces.clear();
   m_workspaceApps.clear();
   m_workspaceWindows.clear();
+  m_focusedWindowId.clear();
   m_focusedExtToplevelIdentifier.clear();
 }
 
@@ -524,12 +530,14 @@ void SwayWorkspaceBackend::parseTree(std::string_view payload) {
     collectWorkspaceApps(json, std::string{}, appIdsByWorkspace, seenPerWorkspace);
     m_workspaceApps = std::move(appIdsByWorkspace);
     std::vector<WorkspaceWindow> workspaceWindows;
+    std::string focusedWindowId;
     std::string focusedExtToplevelIdentifier;
     collectWorkspaceWindows(
-        json, std::string{}, std::string{}, workspaceWindows, focusedExtToplevelIdentifier,
+        json, std::string{}, std::string{}, workspaceWindows, focusedWindowId, focusedExtToplevelIdentifier,
         m_publishesExtToplevelIdentity
     );
     m_workspaceWindows = std::move(workspaceWindows);
+    m_focusedWindowId = std::move(focusedWindowId);
     m_focusedExtToplevelIdentifier = std::move(focusedExtToplevelIdentifier);
 
     if (!m_workspaces.empty()) {
